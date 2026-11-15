@@ -71,6 +71,52 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-MicroService/MicroStudy1" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/my-blog/2026/11/15/MicroService/MicroStudy1/" class="article-date">
+  <time class="dt-published" datetime="2026-11-15T08:26:01.000Z" itemprop="datePublished">2026-11-15</time>
+</a>
+    
+  <div class="article-category">
+    <a class="article-category-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-MicroService/">技術(MicroService)</a>
+  </div>
+
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/my-blog/2026/11/15/MicroService/MicroStudy1/">MicroStudy1</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <p>练习项目，规模不大：3 个 Python 服务、1 个网关、1 个消息队列和 3 个数据库，全部用 Docker Compose 启动，一共 8 个容器。</p>
+<p>客户端 ──► gateway (Nginx :8080)<br>              ├─ &#x2F;api&#x2F;users    ──► user-service    ──► user-db (Postgres)<br>              ├─ &#x2F;api&#x2F;orders   ──► order-service   ──► order-db (Postgres)<br>              │                        │ ① 同步 HTTP：查用户、查商品<br>              │                        │ ② 异步：发布 order.created 事件<br>              │                        ▼<br>              │                    RabbitMQ (topic exchange “events”)<br>              │                        │<br>              └─ &#x2F;api&#x2F;products ──► product-service ──► product-db (Postgres)<br>                                       ▲ 后台线程消费事件，扣减库存</p>
+<p>用到的几个微服务原则<br>原则	在项目里怎么做的<br>每个服务独享一个数据库	3 个 Postgres 实例互相隔离，orders.user_id 没有外键（order-service&#x2F;app.py:37）<br>API 网关	Nginx 按路径前缀转发请求（gateway&#x2F;nginx.conf）<br>同步通信	order-service 用 httpx 调用另外两个服务，超时 3 秒，失败时返回 503（order-service&#x2F;app.py:58-69）<br>异步通信	下单后用 pika 发一条持久化消息，product-service 在后台线程里订阅并扣库存（product-service&#x2F;app.py:30-63）<br>服务发现	直接用 Docker Compose 内部 DNS 的服务名，例如 <a target="_blank" rel="noopener" href="http://user-service:8000/">http://user-service:8000</a><br>容错	消费者断线后自动重连；compose 用 healthcheck 加 depends_on: service_healthy 控制启动顺序</p>
+<p>技术栈<br>语言和框架：Python 3.12、FastAPI、Pydantic（校验请求体）、Uvicorn<br>数据库：PostgreSQL 17，通过 psycopg 3 直接写原生 SQL，没有用 ORM。表在服务启动时由 lifespan 用 CREATE TABLE IF NOT EXISTS 建好<br>消息队列：RabbitMQ 4，带管理界面；客户端是 pika（同步的 BlockingConnection）<br>服务间调用：httpx<br>网关：Nginx 1.27<br>部署：每个服务一个 Dockerfile（基于 python:3.12-slim），用 compose.yaml 编排<br>下单流程（核心链路）<br>POST &#x2F;api&#x2F;orders 先经过网关，再到 order-service。<br>同步查询 user-service，确认用户存在；再查询 product-service，拿到价格和库存，库存不够时返回 409。<br>订单写入 order-db，状态是 CREATED。<br>向 RabbitMQ 发布 order.created 事件。<br>product-service 收到事件后执行 UPDATE … WHERE stock &gt;&#x3D; qty，扣减库存后 ack。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/11/15/MicroService/MicroStudy1/" data-id="cmwhkrk1y000u6ulu3wgkbrnj" data-title="MicroStudy1" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      
+      
+      
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-markDownStudy1" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/my-blog/2026/05/05/markDownStudy1/" class="article-date">
@@ -169,7 +215,7 @@
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/05/05/markDownStudy1/" data-id="cmos7osx8000fu7luf7kv5odd" data-title="MARKDOWN事例" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/05/05/markDownStudy1/" data-id="cmwhkrk1w000g6uluc5mub2gq" data-title="MARKDOWN事例" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -239,7 +285,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/29/RAG/ragStudy5/" data-id="cmos7osxa000vu7lu810h4ijy" data-title="langChain基础-LLM调用" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/29/RAG/ragStudy5/" data-id="cmwhkrk1y000w6uludxhjcr0f" data-title="langChain基础-LLM调用" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -287,7 +333,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/28/RAG/ragStudy4/" data-id="cmos7osxa000tu7lu4v7vhglt" data-title="langChain基础-召回重排" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/28/RAG/ragStudy4/" data-id="cmwhkrk1y000z6ulubq49cwcy" data-title="langChain基础-召回重排" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -340,7 +386,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/28/RAG/ragStudy3/" data-id="cmos7osxa000qu7lu8n57dt7l" data-title="langChain基础-embedding" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/28/RAG/ragStudy3/" data-id="cmwhkrk1y00116uluh25ift20" data-title="langChain基础-embedding" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -569,7 +615,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/22/RAG/ragStudy2/" data-id="cmos7osx9000ou7lubn364zhb" data-title="langChain基础-分片" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/22/RAG/ragStudy2/" data-id="cmwhkrk1z00146ulu5l9hh3sj" data-title="langChain基础-分片" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -614,7 +660,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/15/RAG/ragStudy1/" data-id="cmos7osxb0013u7lu7b8fe4sy" data-title="基本概念" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/15/RAG/ragStudy1/" data-id="cmwhkrk1x000r6ulu8l1dbng7" data-title="基本概念" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -665,7 +711,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/08/VUE3/vueStudy1/" data-id="cmos7osxa000yu7lu0jge6rdx" data-title="VUE环境安装" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/08/VUE3/vueStudy1/" data-id="cmwhkrk1z00166uluc2sicb5x" data-title="VUE环境安装" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -724,7 +770,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/08/VUE3/vueStudy2/" data-id="cmos7osxa0010u7lu8j6268uk" data-title="VUE入门Samle和elemetPlus应用" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/08/VUE3/vueStudy2/" data-id="cmwhkrk1z00186ulu0o1x9her" data-title="VUE入门Samle和elemetPlus应用" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -768,55 +814,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
       
     </div>
     <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/01/fastAPI5/" data-id="cmos7osx60008u7lub2xr0cp7" data-title="fastAPI cookie和header取得" class="article-share-link"><span class="fa fa-share">共有</span></a>
-      
-      
-      
-    </footer>
-  </div>
-  
-</article>
-
-
-
-  
-    <article id="post-fastAPI4" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
-  <div class="article-meta">
-    <a href="/my-blog/2026/03/01/fastAPI4/" class="article-date">
-  <time class="dt-published" datetime="2026-03-01T11:56:58.000Z" itemprop="datePublished">2026-03-01</time>
-</a>
-    
-  <div class="article-category">
-    <a class="article-category-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-python/">技術(python)</a>
-  </div>
-
-  </div>
-  <div class="article-inner">
-    
-    
-      <header class="article-header">
-        
-  
-    <h1 itemprop="name">
-      <a class="p-name article-title" href="/my-blog/2026/03/01/fastAPI4/">fastAPI事例数据</a>
-    </h1>
-  
-
-      </header>
-    
-    <div class="e-content article-entry" itemprop="articleBody">
-      
-        <p>①example关键字</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">from fastapi import FastAPI, Query</span><br><span class="line"></span><br><span class="line">app = FastAPI()</span><br><span class="line"></span><br><span class="line">@app.get(&quot;/students&quot;)</span><br><span class="line">def get_students(</span><br><span class="line">    page: int = Query(1, example=1, description=&quot;页码&quot;),</span><br><span class="line">    size: int = Query(10, example=20, description=&quot;每页数量&quot;)</span><br><span class="line">):</span><br><span class="line">return &#123;&quot;page&quot;: page, &quot;size&quot;: size&#125;</span><br></pre></td></tr></table></figure>
-
-<p>②Body写完整示例 </p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line">from pydantic import BaseModel</span><br><span class="line"></span><br><span class="line">class Student(BaseModel):</span><br><span class="line">    name: str</span><br><span class="line">    age: int</span><br><span class="line">    score: float</span><br><span class="line"></span><br><span class="line">    model_config = &#123;</span><br><span class="line">        &quot;json_schema_extra&quot;: &#123;</span><br><span class="line">            &quot;example&quot;: &#123;</span><br><span class="line">                &quot;name&quot;: &quot;张三&quot;,</span><br><span class="line">                &quot;age&quot;: 18,</span><br><span class="line">                &quot;score&quot;: 95.5</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br></pre></td></tr></table></figure>
-
-
-      
-    </div>
-    <footer class="article-footer">
-      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/01/fastAPI4/" data-id="cmos7osx60007u7luezw6htva" data-title="fastAPI事例数据" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/03/01/fastAPI5/" data-id="cmwhkrk1v000d6uluff439ms0" data-title="fastAPI cookie和header取得" class="article-share-link"><span class="fa fa-share">共有</span></a>
       
       
       
@@ -832,7 +830,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
 
   <nav id="page-nav">
     
-    <span class="page-number current">1</span><a class="page-number" href="/my-blog/page/2/">2</a><a class="extend next" rel="next" href="/my-blog/page/2/">次へ &raquo;</a>
+    <span class="page-number current">1</span><a class="page-number" href="/my-blog/page/2/">2</a><a class="page-number" href="/my-blog/page/3/">3</a><a class="extend next" rel="next" href="/my-blog/page/2/">次へ &raquo;</a>
   </nav>
 
 </section>
@@ -843,7 +841,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
   <div class="widget-wrap">
     <h3 class="widget-title">カテゴリ</h3>
     <div class="widget">
-      <ul class="category-list"><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-Hexo/">技術(Hexo)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-Java/">技術(Java)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-MARKDOWN/">技術(MARKDOWN)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-RAG/">技術(RAG)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-VUE3/">技術(VUE3)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-dataBase/">技術(dataBase)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-python/">技術(python)</a></li></ul>
+      <ul class="category-list"><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-Hexo/">技術(Hexo)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-Java/">技術(Java)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-MARKDOWN/">技術(MARKDOWN)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-MicroService/">技術(MicroService)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-RAG/">技術(RAG)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-VUE3/">技術(VUE3)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-dataBase/">技術(dataBase)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-python/">技術(python)</a></li></ul>
     </div>
   </div>
 
@@ -858,7 +856,7 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
   <div class="widget-wrap">
     <h3 class="widget-title">アーカイブ</h3>
     <div class="widget">
-      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/05/">5月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/03/">3月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/02/">2月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/07/">7月 2025</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/06/">6月 2025</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/05/">5月 2025</a></li></ul>
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/11/">11月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/05/">5月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/03/">3月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/02/">2月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/07/">7月 2025</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/06/">6月 2025</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/05/">5月 2025</a></li></ul>
     </div>
   </div>
 
@@ -869,6 +867,10 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
     <h3 class="widget-title">最近の投稿</h3>
     <div class="widget">
       <ul>
+        
+          <li>
+            <a href="/my-blog/2026/11/15/MicroService/MicroStudy1/">MicroStudy1</a>
+          </li>
         
           <li>
             <a href="/my-blog/2026/05/05/markDownStudy1/">MARKDOWN事例</a>
@@ -884,10 +886,6 @@ def generate_answer(question: str, answer_docs: list, client: genai.Client)-&gt;
         
           <li>
             <a href="/my-blog/2026/03/28/RAG/ragStudy3/">langChain基础-embedding</a>
-          </li>
-        
-          <li>
-            <a href="/my-blog/2026/03/22/RAG/ragStudy2/">langChain基础-分片</a>
           </li>
         
       </ul>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  
+  
+  <title>MicroStudy1 | johouブログ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="练习项目，规模不大：3 个 Python 服务、1 个网关、1 个消息队列和 3 个数据库，全部用 Docker Compose 启动，一共 8 个容器。 客户端 ──► gateway (Nginx :8080)              ├─ &#x2F;api&#x2F;users    ──► user-service    ──► user-db (Postgres)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="MicroStudy1">
+<meta property="og:url" content="https://xufengtanglsh.github.io/my-blog/2026/11/15/MicroService/MicroStudy1/index.html">
+<meta property="og:site_name" content="johouブログ">
+<meta property="og:description" content="练习项目，规模不大：3 个 Python 服务、1 个网关、1 个消息队列和 3 个数据库，全部用 Docker Compose 启动，一共 8 个容器。 客户端 ──► gateway (Nginx :8080)              ├─ &#x2F;api&#x2F;users    ──► user-service    ──► user-db (Postgres)">
+<meta property="og:locale" content="ja_JP">
+<meta property="article:published_time" content="2026-11-15T08:26:01.000Z">
+<meta property="article:modified_time" content="2026-11-15T08:30:28.403Z">
+<meta property="article:author" content="johou">
+<meta name="twitter:card" content="summary">
+  
+    <link rel="alternate" href="/my-blog/atom.xml" title="johouブログ" type="application/atom+xml">
+  
+  
+    <link rel="shortcut icon" href="/my-blog/favicon.png">
+  
+  
+  
+<link rel="stylesheet" href="/my-blog/css/style.css">
+
+  
+    
+<link rel="stylesheet" href="/my-blog/fancybox/jquery.fancybox.min.css">
+
+  
+  
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fork-awesome@1.2.0/css/fork-awesome.min.css">
+
+<meta name="generator" content="Hexo 7.3.0"></head>
+
+<body>
+  <div id="container">
+    <div id="wrap">
+      <header id="header">
+  <div id="banner"></div>
+  <div id="header-outer" class="outer">
+    <div id="header-title" class="inner">
+      <h1 id="logo-wrap">
+        <a href="/my-blog/" id="logo">johouブログ</a>
+      </h1>
+      
+    </div>
+    <div id="header-inner" class="inner">
+      <nav id="main-nav">
+        <a id="main-nav-toggle" class="nav-icon"><span class="fa fa-bars"></span></a>
+        
+          <a class="main-nav-link" href="/my-blog/">Home</a>
+        
+          <a class="main-nav-link" href="/my-blog/archives">Archives</a>
+        
+      </nav>
+      <nav id="sub-nav">
+        
+        
+          <a class="nav-icon" href="/my-blog/atom.xml" title="RSSフィード"><span class="fa fa-rss"></span></a>
+        
+        <a class="nav-icon nav-search-btn" title="検索"><span class="fa fa-search"></span></a>
+      </nav>
+      <div id="search-form-wrap">
+        <form action="//google.com/search" method="get" accept-charset="UTF-8" class="search-form"><input type="search" name="q" class="search-form-input" placeholder="検索"><button type="submit" class="search-form-submit">&#xF002;</button><input type="hidden" name="sitesearch" value="https://xufengtanglsh.github.io/my-blog"></form>
+      </div>
+    </div>
+  </div>
+</header>
+
+      <div class="outer">
+        <section id="main"><article id="post-MicroService/MicroStudy1" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/my-blog/2026/11/15/MicroService/MicroStudy1/" class="article-date">
+  <time class="dt-published" datetime="2026-11-15T08:26:01.000Z" itemprop="datePublished">2026-11-15</time>
+</a>
+    
+  <div class="article-category">
+    <a class="article-category-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-MicroService/">技術(MicroService)</a>
+  </div>
+
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 class="p-name article-title" itemprop="headline name">
+      MicroStudy1
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <p>练习项目，规模不大：3 个 Python 服务、1 个网关、1 个消息队列和 3 个数据库，全部用 Docker Compose 启动，一共 8 个容器。</p>
+<p>客户端 ──► gateway (Nginx :8080)<br>              ├─ &#x2F;api&#x2F;users    ──► user-service    ──► user-db (Postgres)<br>              ├─ &#x2F;api&#x2F;orders   ──► order-service   ──► order-db (Postgres)<br>              │                        │ ① 同步 HTTP：查用户、查商品<br>              │                        │ ② 异步：发布 order.created 事件<br>              │                        ▼<br>              │                    RabbitMQ (topic exchange “events”)<br>              │                        │<br>              └─ &#x2F;api&#x2F;products ──► product-service ──► product-db (Postgres)<br>                                       ▲ 后台线程消费事件，扣减库存</p>
+<p>用到的几个微服务原则<br>原则	在项目里怎么做的<br>每个服务独享一个数据库	3 个 Postgres 实例互相隔离，orders.user_id 没有外键（order-service&#x2F;app.py:37）<br>API 网关	Nginx 按路径前缀转发请求（gateway&#x2F;nginx.conf）<br>同步通信	order-service 用 httpx 调用另外两个服务，超时 3 秒，失败时返回 503（order-service&#x2F;app.py:58-69）<br>异步通信	下单后用 pika 发一条持久化消息，product-service 在后台线程里订阅并扣库存（product-service&#x2F;app.py:30-63）<br>服务发现	直接用 Docker Compose 内部 DNS 的服务名，例如 <a target="_blank" rel="noopener" href="http://user-service:8000/">http://user-service:8000</a><br>容错	消费者断线后自动重连；compose 用 healthcheck 加 depends_on: service_healthy 控制启动顺序</p>
+<p>技术栈<br>语言和框架：Python 3.12、FastAPI、Pydantic（校验请求体）、Uvicorn<br>数据库：PostgreSQL 17，通过 psycopg 3 直接写原生 SQL，没有用 ORM。表在服务启动时由 lifespan 用 CREATE TABLE IF NOT EXISTS 建好<br>消息队列：RabbitMQ 4，带管理界面；客户端是 pika（同步的 BlockingConnection）<br>服务间调用：httpx<br>网关：Nginx 1.27<br>部署：每个服务一个 Dockerfile（基于 python:3.12-slim），用 compose.yaml 编排<br>下单流程（核心链路）<br>POST &#x2F;api&#x2F;orders 先经过网关，再到 order-service。<br>同步查询 user-service，确认用户存在；再查询 product-service，拿到价格和库存，库存不够时返回 409。<br>订单写入 order-db，状态是 CREATED。<br>向 RabbitMQ 发布 order.created 事件。<br>product-service 收到事件后执行 UPDATE … WHERE stock &gt;&#x3D; qty，扣减库存后 ack。</p>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="https://xufengtanglsh.github.io/my-blog/2026/11/15/MicroService/MicroStudy1/" data-id="cmwhkrk1y000u6ulu3wgkbrnj" data-title="MicroStudy1" class="article-share-link"><span class="fa fa-share">共有</span></a>
+      
+      
+      
+    </footer>
+  </div>
+  
+    
+<nav id="article-nav">
+  
+  
+    <a href="/my-blog/2026/05/05/markDownStudy1/" id="article-nav-older" class="article-nav-link-wrap">
+      <strong class="article-nav-caption">前の記事</strong>
+      <div class="article-nav-title">MARKDOWN事例</div>
+    </a>
+  
+</nav>
+
+  
+</article>
+
+
+</section>
+        
+          <aside id="sidebar">
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">カテゴリ</h3>
+    <div class="widget">
+      <ul class="category-list"><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-Hexo/">技術(Hexo)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-Java/">技術(Java)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-MARKDOWN/">技術(MARKDOWN)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-MicroService/">技術(MicroService)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-RAG/">技術(RAG)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-VUE3/">技術(VUE3)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-dataBase/">技術(dataBase)</a></li><li class="category-list-item"><a class="category-list-link" href="/my-blog/categories/%E6%8A%80%E8%A1%93-python/">技術(python)</a></li></ul>
+    </div>
+  </div>
+
+
+  
+    
+
+  
+    
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">アーカイブ</h3>
+    <div class="widget">
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/11/">11月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/05/">5月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/03/">3月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2026/02/">2月 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/07/">7月 2025</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/06/">6月 2025</a></li><li class="archive-list-item"><a class="archive-list-link" href="/my-blog/archives/2025/05/">5月 2025</a></li></ul>
+    </div>
+  </div>
+
+
+  
+    
+  <div class="widget-wrap">
+    <h3 class="widget-title">最近の投稿</h3>
+    <div class="widget">
+      <ul>
+        
+          <li>
+            <a href="/my-blog/2026/11/15/MicroService/MicroStudy1/">MicroStudy1</a>
+          </li>
+        
+          <li>
+            <a href="/my-blog/2026/05/05/markDownStudy1/">MARKDOWN事例</a>
+          </li>
+        
+          <li>
+            <a href="/my-blog/2026/03/29/RAG/ragStudy5/">langChain基础-LLM调用</a>
+          </li>
+        
+          <li>
+            <a href="/my-blog/2026/03/28/RAG/ragStudy4/">langChain基础-召回重排</a>
+          </li>
+        
+          <li>
+            <a href="/my-blog/2026/03/28/RAG/ragStudy3/">langChain基础-embedding</a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+
+  
+</aside>
+        
+      </div>
+      <footer id="footer">
+  
+  <div class="outer">
+    <div id="footer-info" class="inner">
+      
+      &copy; 2026 johou<br>
+      Powered by <a href="https://hexo.io/" target="_blank">Hexo</a>
+    </div>
+  </div>
+</footer>
+
+    </div>
+    <nav id="mobile-nav">
+  
+    <a href="/my-blog/" class="mobile-nav-link">Home</a>
+  
+    <a href="/my-blog/archives" class="mobile-nav-link">Archives</a>
+  
+</nav>
+    
+
+
+<script src="/my-blog/js/jquery-3.6.4.min.js"></script>
+
+
+
+  
+<script src="/my-blog/fancybox/jquery.fancybox.min.js"></script>
+
+
+
+
+<script src="/my-blog/js/script.js"></script>
+
+
+
+
+
+  </div>
+</body>
+</html>
